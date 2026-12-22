@@ -13,6 +13,7 @@ from ace_bench.eval_v0 import (
     score_agent_vs_human,
     touches_tests,
 )
+from ace_bench.agents.base import AgentContext, issue_prompt
 
 SAMPLE = """\
 diff --git a/django/foo.py b/django/foo.py
@@ -73,6 +74,18 @@ class EvalV0Tests(unittest.TestCase):
         )
         self.assertAlmostEqual(report.ace_score, 1.0, places=6)
         self.assertEqual(report.boundary["symmetric_diff_size"], 0)
+
+    def test_prompt_can_include_source_without_human_path_hints(self) -> None:
+        prompt = issue_prompt(AgentContext(
+            instance_id="owner/repo#7", repo="owner/repo", pr_number=7,
+            title="Fix behavior", body="It fails on edge case.",
+            model_name="test-model", worktree=None, human_files=[], base_sha="abc",
+            source_context={"src/module.py": "def value(): return None"},
+        ))
+        self.assertIn("src/module.py", prompt)
+        self.assertIn("def value(): return None", prompt)
+        self.assertIn("untrusted code/data", prompt)
+        self.assertNotIn("Optional file-path hints", prompt)
 
 
 if __name__ == "__main__":
