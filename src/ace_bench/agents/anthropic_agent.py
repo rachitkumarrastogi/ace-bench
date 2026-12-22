@@ -71,10 +71,17 @@ class AnthropicAgent(BaseAgent):
         except (KeyError, TypeError) as exc:
             raise AgentError("unexpected Anthropic response shape") from exc
         patch = _strip_fences(text or "")
+        usage = payload.get("usage") or {}
         return AgentResult(
             patch_text=patch,
             notes=f"anthropic model={self.model_name}",
-            meta={"provider": "anthropic"},
+            meta={
+                "provider": "anthropic",
+                "model": payload.get("model", self.model_name),
+                "response_id": payload.get("id"),
+                "input_tokens": usage.get("input_tokens"),
+                "output_tokens": usage.get("output_tokens"),
+            },
         )
 
 

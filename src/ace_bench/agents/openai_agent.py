@@ -70,10 +70,18 @@ class OpenAIAgent(BaseAgent):
         except (KeyError, IndexError, TypeError) as exc:
             raise AgentError("unexpected OpenAI response shape") from exc
         patch = _strip_fences(text or "")
+        usage = payload.get("usage") or {}
         return AgentResult(
             patch_text=patch,
             notes=f"openai model={self.model_name}",
-            meta={"provider": "openai"},
+            meta={
+                "provider": "openai",
+                "model": payload.get("model", self.model_name),
+                "response_id": payload.get("id"),
+                "system_fingerprint": payload.get("system_fingerprint"),
+                "input_tokens": usage.get("prompt_tokens"),
+                "output_tokens": usage.get("completion_tokens"),
+            },
         )
 
 
